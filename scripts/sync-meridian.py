@@ -21,6 +21,12 @@ CORNER_SCALES: dict[str, str] = {
     "largest": "2",
 }
 
+DENSITY_METRICS: dict[str, tuple[str, str, str, str]] = {
+    "compact": ("6px", "8px", "28px", "28px"),
+    "default": ("7px", "9px", "32px", "32px"),
+    "comfortable": ("8px", "10px", "36px", "36px"),
+}
+
 ACCENT_PRESETS: dict[str, str] = {
     "teal": "#0f8b8d",
     "blue": "#2f6fed",
@@ -91,12 +97,38 @@ SHADOWS_DISABLED_LINES = (
     "    --mrdn-shadow-list: none;",
 )
 
+COLORED_WINBTN_LINES = (
+    "    --mrdn-winbtn-close-fill: #ff5f57;",
+    "    --mrdn-winbtn-close-fill-hover: #ff5f57;",
+    "    --mrdn-winbtn-close-fill-active: #e0443e;",
+    "    --mrdn-winbtn-close-rim: rgb(184 37 30 / 0.45);",
+    "    --mrdn-winbtn-close-rim-hover: rgb(184 37 30 / 0.45);",
+    "    --mrdn-winbtn-close-fg: rgb(77 0 0 / 0.52);",
+    "    --mrdn-winbtn-close-fg-hover: rgb(77 0 0 / 0.9);",
+    "    --mrdn-winbtn-min-fill: #febc2e;",
+    "    --mrdn-winbtn-min-fill-hover: #febc2e;",
+    "    --mrdn-winbtn-min-fill-active: #e09f18;",
+    "    --mrdn-winbtn-min-rim: rgb(184 123 6 / 0.45);",
+    "    --mrdn-winbtn-min-rim-hover: rgb(184 123 6 / 0.45);",
+    "    --mrdn-winbtn-min-fg: rgb(90 45 0 / 0.52);",
+    "    --mrdn-winbtn-min-fg-hover: rgb(90 45 0 / 0.9);",
+    "    --mrdn-winbtn-max-fill: #28c840;",
+    "    --mrdn-winbtn-max-fill-hover: #28c840;",
+    "    --mrdn-winbtn-max-fill-active: #1da933;",
+    "    --mrdn-winbtn-max-rim: rgb(18 134 36 / 0.45);",
+    "    --mrdn-winbtn-max-rim-hover: rgb(18 134 36 / 0.45);",
+    "    --mrdn-winbtn-max-fg: rgb(0 61 10 / 0.52);",
+    "    --mrdn-winbtn-max-fg-hover: rgb(0 61 10 / 0.9);",
+)
+
 
 @dataclass(frozen=True)
 class MeridianTokens:
     accent: str | None
     corner_scale: str
     simple_corners: bool
+    density: str
+    colored_window_buttons: bool
     surface_tint_percent: str
     shadows: bool
     font_ui: str
@@ -187,19 +219,30 @@ def _read_float(table: dict[str, object], key: str, default: float, origin: str)
     return default
 
 
+def _read_choice(
+    table: dict[str, object],
+    key: str,
+    allowed: dict[str, object],
+    default: str,
+    origin: str,
+) -> str:
+    raw_value = table.get(key, default)
+    if isinstance(raw_value, str) and raw_value in allowed:
+        return raw_value
+    print(f"warning: {origin}: unknown {key}={raw_value!r}, using {default}", file=sys.stderr)
+    return default
+
+
 def read_meridian_tokens(config_dir: Path, pin_accent: bool) -> MeridianTokens:
     appearance = load_toml_group(config_dir, "appearance")
     surfaces = load_toml_group(config_dir, "surfaces")
     fonts = load_toml_group(config_dir, "fonts")
 
-    raw_corners = appearance.get("corners", "large")
-    if isinstance(raw_corners, str) and raw_corners in CORNER_SCALES:
-        corner_scale = CORNER_SCALES[raw_corners]
-    else:
-        print(f"warning: appearance.toml: unknown corners={raw_corners!r}, using large", file=sys.stderr)
-        corner_scale = CORNER_SCALES["large"]
-
+    corner_name = _read_choice(appearance, "corners", CORNER_SCALES, "large", "appearance.toml")
+    corner_scale = CORNER_SCALES[corner_name]
     simple_corners = _read_bool(appearance, "simple-corners", False, "appearance.toml")
+    density = _read_choice(appearance, "density", DENSITY_METRICS, "default", "appearance.toml")
+    colored_window_buttons = _read_bool(appearance, "colored-window-buttons", False, "appearance.toml")
     accent = _resolve_pinned_accent(appearance) if pin_accent else None
 
     tint_enabled = _read_bool(surfaces, "tint", True, "surfaces.toml")
@@ -216,6 +259,8 @@ def read_meridian_tokens(config_dir: Path, pin_accent: bool) -> MeridianTokens:
         accent=accent,
         corner_scale=corner_scale,
         simple_corners=simple_corners,
+        density=density,
+        colored_window_buttons=colored_window_buttons,
         surface_tint_percent=surface_tint_percent,
         shadows=shadows,
         font_ui=format_css_font_stack(ui_font_desc, ("system-ui", "sans-serif")),
@@ -235,15 +280,22 @@ def _resolve_pinned_accent(appearance: dict[str, object]) -> str | None:
 
 def render_config_css(tokens: MeridianTokens) -> str:
     control_cap = "9999px" if tokens.simple_corners else "12px"
+    sm_base, md_base, menu_height, tree_height = DENSITY_METRICS[tokens.density]
     shadow_lines = SHADOWS_ENABLED_LINES if tokens.shadows else SHADOWS_DISABLED_LINES
     declarations = [
         f"    --mrdn-surface-tint: {tokens.surface_tint_percent};",
         f"    --mrdn-corner-scale: {tokens.corner_scale};",
         f"    --mrdn-radius-control-cap: {control_cap};",
+        f"    --mrdn-radius-sm-base: {sm_base};",
+        f"    --mrdn-radius-md-base: {md_base};",
+        f"    --mrdn-menu-item-height: {menu_height};",
+        f"    --mrdn-tree-row-height: {tree_height};",
         f"    --mrdn-font-ui: {tokens.font_ui};",
         f"    --mrdn-font-mono: {tokens.font_mono};",
         *shadow_lines,
     ]
+    if tokens.colored_window_buttons:
+        declarations.extend(COLORED_WINBTN_LINES)
     if tokens.accent is not None:
         declarations.insert(0, f"    --mrdn-accent: {tokens.accent};")
 

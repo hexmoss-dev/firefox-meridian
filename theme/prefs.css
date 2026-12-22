@@ -167,6 +167,99 @@
     }
   }
 
+  @media -moz-pref("meridian.density.compact") {
+    :root,
+    :root.nova-tokens,
+    :host(.anonymous-content-host) {
+      --mrdn-radius-sm-base: 6px;
+      --mrdn-radius-md-base: 8px;
+      --mrdn-menu-item-height: 28px;
+      --mrdn-tree-row-height: 28px;
+    }
+  }
+
+  @media -moz-pref("meridian.density.default") {
+    :root,
+    :root.nova-tokens,
+    :host(.anonymous-content-host) {
+      --mrdn-radius-sm-base: 7px;
+      --mrdn-radius-md-base: 9px;
+      --mrdn-menu-item-height: 32px;
+      --mrdn-tree-row-height: 32px;
+    }
+  }
+
+  @media -moz-pref("meridian.density.comfortable") {
+    :root,
+    :root.nova-tokens,
+    :host(.anonymous-content-host) {
+      --mrdn-radius-sm-base: 8px;
+      --mrdn-radius-md-base: 10px;
+      --mrdn-menu-item-height: 36px;
+      --mrdn-tree-row-height: 36px;
+    }
+  }
+
+  @media -moz-pref("meridian.window-buttons.colored") {
+    :root,
+    :root.nova-tokens,
+    :host(.anonymous-content-host) {
+      --mrdn-winbtn-close-fill: #ff5f57;
+      --mrdn-winbtn-close-fill-hover: #ff5f57;
+      --mrdn-winbtn-close-fill-active: #e0443e;
+      --mrdn-winbtn-close-rim: rgb(184 37 30 / 0.45);
+      --mrdn-winbtn-close-rim-hover: rgb(184 37 30 / 0.45);
+      --mrdn-winbtn-close-fg: rgb(77 0 0 / 0.52);
+      --mrdn-winbtn-close-fg-hover: rgb(77 0 0 / 0.9);
+
+      --mrdn-winbtn-min-fill: #febc2e;
+      --mrdn-winbtn-min-fill-hover: #febc2e;
+      --mrdn-winbtn-min-fill-active: #e09f18;
+      --mrdn-winbtn-min-rim: rgb(184 123 6 / 0.45);
+      --mrdn-winbtn-min-rim-hover: rgb(184 123 6 / 0.45);
+      --mrdn-winbtn-min-fg: rgb(90 45 0 / 0.52);
+      --mrdn-winbtn-min-fg-hover: rgb(90 45 0 / 0.9);
+
+      --mrdn-winbtn-max-fill: #28c840;
+      --mrdn-winbtn-max-fill-hover: #28c840;
+      --mrdn-winbtn-max-fill-active: #1da933;
+      --mrdn-winbtn-max-rim: rgb(18 134 36 / 0.45);
+      --mrdn-winbtn-max-rim-hover: rgb(18 134 36 / 0.45);
+      --mrdn-winbtn-max-fg: rgb(0 61 10 / 0.52);
+      --mrdn-winbtn-max-fg-hover: rgb(0 61 10 / 0.9);
+    }
+  }
+
+  @media -moz-pref("meridian.window-buttons.neutral") {
+    :root,
+    :root.nova-tokens,
+    :host(.anonymous-content-host) {
+      --mrdn-winbtn-close-fill: var(--mrdn-winbtn-fill);
+      --mrdn-winbtn-close-fill-hover: var(--mrdn-destructive);
+      --mrdn-winbtn-close-fill-active: color-mix(in srgb, var(--mrdn-destructive) 85%, #000000);
+      --mrdn-winbtn-close-rim: var(--mrdn-winbtn-rim);
+      --mrdn-winbtn-close-rim-hover: var(--mrdn-destructive);
+      --mrdn-winbtn-close-fg: var(--mrdn-winbtn-fg);
+      --mrdn-winbtn-close-fg-hover: var(--mrdn-destructive-on);
+
+      --mrdn-winbtn-min-fill: var(--mrdn-winbtn-fill);
+      --mrdn-winbtn-min-fill-hover: var(--mrdn-winbtn-fill-hover);
+      --mrdn-winbtn-min-fill-active: var(--mrdn-winbtn-fill-active);
+      --mrdn-winbtn-min-rim: var(--mrdn-winbtn-rim);
+      --mrdn-winbtn-min-rim-hover: var(--mrdn-winbtn-rim);
+      --mrdn-winbtn-min-fg: var(--mrdn-winbtn-fg);
+      --mrdn-winbtn-min-fg-hover: var(--mrdn-fg);
+
+      --mrdn-winbtn-max-fill: var(--mrdn-winbtn-fill);
+      --mrdn-winbtn-max-fill-hover: var(--mrdn-winbtn-fill-hover);
+      --mrdn-winbtn-max-fill-active: var(--mrdn-winbtn-fill-active);
+      --mrdn-winbtn-max-rim: var(--mrdn-winbtn-rim);
+      --mrdn-winbtn-max-rim-hover: var(--mrdn-winbtn-rim);
+      --mrdn-winbtn-max-fg: var(--mrdn-winbtn-fg);
+      --mrdn-winbtn-max-fg-hover: var(--mrdn-fg);
+    }
+  }
+
   @media -moz-pref("meridian.font.system") {
     :root,
     :root.nova-tokens,

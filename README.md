@@ -7,10 +7,10 @@ It keeps Firefox's native toolbar, horizontal tab, vertical tab, Split View, sid
 ## What it changes
 
 - Live light and dark mode via CSS `light-dark()` (follows the `org.freedesktop.appearance` `color-scheme` portal under Firefox's system theme, and follows explicit Light/Dark themes when chosen in Firefox).
-- Live accent color via CSS `AccentColor` from `org.freedesktop.appearance` `accent-color`, deriving Meridian's Oklab accent-hue neutral surfaces and contrast-safe button and ink forms in CSS.
+- Live accent color via CSS `AccentColor` from `org.freedesktop.appearance` `accent-color`, deriving Meridian 0.7.0's perceptual Oklab surface palette (cool-neutral graphite when untinted, accent-toned when tinted) and contrast-safe button and ink forms in CSS.
 - Removes Nova's violet-to-orange toolbox gradient and selected tab border gradient, leaving third-party add-on themes, forced-colors, and high-contrast modes alone.
-- Restyles Linux CSD window buttons (`minimize`, `maximize`/`restore`, `close`) to Meridian's 14 px circles with 8 px 1.5 px-stroke symbolic glyphs, 9 px spacing, and red Close hover while preserving native `button-layout` visibility, order, and side.
-- Syncs Meridian settings that Firefox cannot read from the portal (`~/.config/meridian/{appearance,surfaces,fonts}.toml`: corner scale, simple corners, surface tint toggle and strength, surface shadows, and interface/monospace fonts) into `theme/meridian-config.css`.
+- Restyles Linux CSD window buttons (`minimize`, `maximize`/`restore`, `close`) to Meridian's 14 px circles with 8 px 1.5 px-stroke symbolic glyphs, 9 px spacing, neutral circles by default (with unfocused dimming and red Close hover), and optional Colored Window Buttons mode while preserving native `button-layout` visibility, order, and side.
+- Syncs Meridian settings that Firefox cannot read from the portal (`~/.config/meridian/{appearance,surfaces,fonts}.toml`: corner scale, simple corners, density, colored window buttons, surface tint toggle and strength, surface shadows, and interface/monospace fonts) into `theme/meridian-config.css`.
 - Skins Firefox's internal pages (`about:preferences`, `about:settings`, `about:addons`, `about:newtab`, `about:home`, `about:privatebrowsing`, and other `about:` / `chrome://` pages) without injecting rules into ordinary websites or `about:blank`.
 
 ## Installation
@@ -28,7 +28,7 @@ Options:
 - `./scripts/install.sh --profile /path/to/profile` targets a specific profile directory.
 - `./scripts/install.sh --link` symlinks this repository for live editing.
 - `./scripts/install.sh --no-userjs` leaves `user.js` untouched.
-- `./scripts/install.sh --no-sync` skips reading `~/.config/meridian/*.toml` (uses Meridian 0.2.0 defaults: Large 1.5x corners, 5% surface tint, shadows off, Manrope font).
+- `./scripts/install.sh --no-sync` skips reading `~/.config/meridian/*.toml` (uses Meridian 0.7.0 defaults: Large 1.5x corners, Default density, neutral window buttons, 5% surface tint, shadows off, Manrope font).
 - `./scripts/install.sh --pin-accent` pins the named accent from `appearance.toml` instead of using live `AccentColor`.
 - `./scripts/install.sh --sync-only` refreshes `meridian-config.css` in installed profiles after changing Meridian settings.
 - `./scripts/install.sh --install-systemd` installs and enables a systemd user `.path` unit (`firefox-meridian-sync.path`) that re-runs `sync-meridian.py --all-profiles` when `appearance.toml`, `surfaces.toml`, or `fonts.toml` changes (changes apply on next Firefox launch).
@@ -45,6 +45,8 @@ Boolean preferences created in `about:config` override synced values from `merid
 | `meridian.corners.simple` | Allow circular pill ends on controls |
 | `meridian.surfaces.tint.off` / `subtle` / `default` / `strong` | Set surface accent tint (0%, 3%, 5%, 8%) |
 | `meridian.shadows.enabled` / `disabled` | Toggle floating surface and card shadows |
+| `meridian.density.compact` / `default` / `comfortable` | Set control radius and menu/list row density tier |
+| `meridian.window-buttons.colored` / `neutral` | Switch between colored and neutral circular window buttons |
 | `meridian.font.system` | Use the system UI font instead of Manrope |
 
 ## Layout

@@ -4,8 +4,13 @@
   :host(.anonymous-content-host) {
     --mrdn-accent: AccentColor;
     --mrdn-surface-tint: 5%;
+    --mrdn-surface-tint-scale: clamp(0%, calc(var(--mrdn-surface-tint) / 0.08), 100%);
     --mrdn-corner-scale: 1.5;
     --mrdn-radius-control-cap: 12px;
+    --mrdn-radius-sm-base: 7px;
+    --mrdn-radius-md-base: 9px;
+    --mrdn-menu-item-height: 32px;
+    --mrdn-tree-row-height: 32px;
 
     --mrdn-font-ui: "Manrope", "Roboto", system-ui, sans-serif;
     --mrdn-font-mono: monospace;
@@ -33,46 +38,67 @@
     );
     --mrdn-selection: color-mix(in srgb, var(--mrdn-accent-ink) 30%, transparent);
 
-    /* Oklab neutral steps carrying the active accent hue. */
-    --mrdn-fg: light-dark(
-      oklch(from var(--mrdn-accent) 0.199 0.0146 h),
-      oklch(from var(--mrdn-accent) 0.966 0.0064 h)
+    /* Perceptual Oklab surfaces blending cool-neutral graphite (263 deg) toward the accent hue. */
+    --mrdn-fg: color-mix(
+      in oklab,
+      light-dark(
+        oklch(from var(--mrdn-accent) 0.199 calc(0.012 * pow(min(c / 0.13, 1), 0.55)) h),
+        oklch(from var(--mrdn-accent) 0.966 calc(0.006 * pow(min(c / 0.13, 1), 0.55)) h)
+      ) var(--mrdn-surface-tint-scale),
+      light-dark(oklch(0.199 0.004 263), oklch(0.966 0.002 263))
     );
     --mrdn-fg-dim: color-mix(in srgb, var(--mrdn-fg) 62%, transparent);
     --mrdn-fg-disabled: color-mix(in srgb, var(--mrdn-fg) 50%, transparent);
 
-    --mrdn-base-ground: light-dark(
-      oklch(from var(--mrdn-accent) 0.976 0.0042 h),
-      oklch(from var(--mrdn-accent) 0.204 0.0076 h)
+    --mrdn-ground: color-mix(
+      in oklab,
+      light-dark(
+        oklch(from var(--mrdn-accent) calc(0.976 - 0.012 * pow(min(c / 0.13, 1), 0.55)) calc(0.017 * pow(min(c / 0.13, 1), 0.55)) h),
+        oklch(from var(--mrdn-accent) calc(0.208 + 0.024 * pow(min(c / 0.13, 1), 0.55)) calc(0.025 * pow(min(c / 0.13, 1), 0.55)) h)
+      ) var(--mrdn-surface-tint-scale),
+      light-dark(oklch(0.976 0.002 263), oklch(0.208 0.0036 263))
     );
-    --mrdn-base-sidebar: light-dark(
-      oklch(from var(--mrdn-accent) 0.95 0.0075 h),
-      oklch(from var(--mrdn-accent) 0.233 0.0088 h)
+    --mrdn-sidebar: color-mix(
+      in oklab,
+      light-dark(
+        oklch(from var(--mrdn-accent) calc(0.95 - 0.014 * pow(min(c / 0.13, 1), 0.55)) calc(0.022 * pow(min(c / 0.13, 1), 0.55)) h),
+        oklch(from var(--mrdn-accent) calc(0.238 + 0.022 * pow(min(c / 0.13, 1), 0.55)) calc(0.028 * pow(min(c / 0.13, 1), 0.55)) h)
+      ) var(--mrdn-surface-tint-scale),
+      light-dark(oklch(0.95 0.003 263), oklch(0.238 0.004 263))
     );
-    --mrdn-base-list: light-dark(
-      oklch(from var(--mrdn-accent) 0.963 0.0058 h),
-      oklch(from var(--mrdn-accent) 0.233 0.0088 h)
+    --mrdn-list: color-mix(
+      in oklab,
+      light-dark(
+        oklch(from var(--mrdn-accent) calc(0.963 - 0.013 * pow(min(c / 0.13, 1), 0.55)) calc(0.019 * pow(min(c / 0.13, 1), 0.55)) h),
+        oklch(from var(--mrdn-accent) calc(0.238 + 0.022 * pow(min(c / 0.13, 1), 0.55)) calc(0.028 * pow(min(c / 0.13, 1), 0.55)) h)
+      ) var(--mrdn-surface-tint-scale),
+      light-dark(oklch(0.963 0.0025 263), oklch(0.238 0.004 263))
     );
-    --mrdn-base-raised: light-dark(
-      #ffffff,
-      oklch(from var(--mrdn-accent) 0.27 0.0099 h)
+    --mrdn-raised: color-mix(
+      in oklab,
+      light-dark(
+        oklch(from var(--mrdn-accent) calc(1 - 0.004 * pow(min(c / 0.13, 1), 0.55)) calc(0.004 * pow(min(c / 0.13, 1), 0.55)) h),
+        oklch(from var(--mrdn-accent) calc(0.273 + 0.02 * pow(min(c / 0.13, 1), 0.55)) calc(0.029 * pow(min(c / 0.13, 1), 0.55)) h)
+      ) var(--mrdn-surface-tint-scale),
+      light-dark(#ffffff, oklch(0.273 0.004 263))
     );
-    --mrdn-base-overlay: light-dark(
-      #ffffff,
-      oklch(from var(--mrdn-accent) 0.306 0.011 h)
+    --mrdn-overlay: color-mix(
+      in oklab,
+      light-dark(
+        oklch(from var(--mrdn-accent) calc(1 - 0.004 * pow(min(c / 0.13, 1), 0.55)) calc(0.004 * pow(min(c / 0.13, 1), 0.55)) h),
+        oklch(from var(--mrdn-accent) calc(0.309 + 0.018 * pow(min(c / 0.13, 1), 0.55)) calc(0.029 * pow(min(c / 0.13, 1), 0.55)) h)
+      ) var(--mrdn-surface-tint-scale),
+      light-dark(#ffffff, oklch(0.309 0.004 263))
     );
-    --mrdn-base-thumb: light-dark(
-      #ffffff,
-      oklch(from var(--mrdn-accent) 0.352 0.012 h)
+    --mrdn-floating: var(--mrdn-overlay);
+    --mrdn-thumb: color-mix(
+      in oklab,
+      light-dark(
+        oklch(from var(--mrdn-accent) calc(1 - 0.004 * pow(min(c / 0.13, 1), 0.55)) calc(0.004 * pow(min(c / 0.13, 1), 0.55)) h),
+        oklch(from var(--mrdn-accent) calc(0.355 + 0.016 * pow(min(c / 0.13, 1), 0.55)) calc(0.03 * pow(min(c / 0.13, 1), 0.55)) h)
+      ) var(--mrdn-surface-tint-scale),
+      light-dark(#ffffff, oklch(0.355 0.0042 263))
     );
-
-    --mrdn-ground: color-mix(in srgb, var(--mrdn-accent) var(--mrdn-surface-tint), var(--mrdn-base-ground));
-    --mrdn-sidebar: color-mix(in srgb, var(--mrdn-accent) var(--mrdn-surface-tint), var(--mrdn-base-sidebar));
-    --mrdn-floating: var(--mrdn-sidebar);
-    --mrdn-list: color-mix(in srgb, var(--mrdn-accent) var(--mrdn-surface-tint), var(--mrdn-base-list));
-    --mrdn-raised: color-mix(in srgb, var(--mrdn-accent) var(--mrdn-surface-tint), var(--mrdn-base-raised));
-    --mrdn-overlay: color-mix(in srgb, var(--mrdn-accent) var(--mrdn-surface-tint), var(--mrdn-base-overlay));
-    --mrdn-thumb: color-mix(in srgb, var(--mrdn-accent) var(--mrdn-surface-tint), var(--mrdn-base-thumb));
 
     --mrdn-rim: color-mix(in srgb, var(--mrdn-fg) 10%, transparent);
     --mrdn-rim-strong: color-mix(in srgb, var(--mrdn-fg) 18%, transparent);
@@ -93,11 +119,6 @@
     --mrdn-row-hover: color-mix(in srgb, var(--mrdn-fg) 6%, transparent);
     --mrdn-row-selected: color-mix(in srgb, var(--mrdn-fg) 10%, transparent);
 
-    --mrdn-winbtn-fill: color-mix(in srgb, var(--mrdn-fg) 20%, transparent);
-    --mrdn-winbtn-rim: color-mix(in srgb, var(--mrdn-fg) 15%, transparent);
-    --mrdn-winbtn-fg: color-mix(in srgb, var(--mrdn-fg) 55%, transparent);
-    --mrdn-winbtn-fg-unfocused: color-mix(in srgb, var(--mrdn-fg) 30%, transparent);
-
     --mrdn-destructive: light-dark(#d6362f, #d73431);
     --mrdn-destructive-hover: oklch(from var(--mrdn-destructive) calc(l - 0.04) c h);
     --mrdn-destructive-active: oklch(from var(--mrdn-destructive) calc(l - 0.08) c h);
@@ -107,19 +128,57 @@
     --mrdn-success-ink: light-dark(#0b7649, #60d195);
     --mrdn-warning: light-dark(#e5a50a, #cd9309);
     --mrdn-warning-ink: light-dark(#905400, #e7ac37);
-    --mrdn-knob: light-dark(#ffffff, #d2d2d3);
+    --mrdn-knob: light-dark(#ffffff, #d1d2d4);
+
+    /* Window button tokens default to neutral circles; colored mode overrides per-button values. */
+    --mrdn-winbtn-fill: color-mix(in srgb, var(--mrdn-fg) 20%, transparent);
+    --mrdn-winbtn-fill-hover: light-dark(
+      color-mix(in srgb, var(--mrdn-fg) 26%, transparent),
+      color-mix(in srgb, var(--mrdn-fg) 28%, transparent)
+    );
+    --mrdn-winbtn-fill-active: light-dark(
+      color-mix(in srgb, var(--mrdn-fg) 32%, transparent),
+      color-mix(in srgb, var(--mrdn-fg) 35%, transparent)
+    );
+    --mrdn-winbtn-rim: color-mix(in srgb, var(--mrdn-fg) 15%, transparent);
+    --mrdn-winbtn-fg: color-mix(in srgb, var(--mrdn-fg) 55%, transparent);
+    --mrdn-winbtn-fg-unfocused: color-mix(in srgb, var(--mrdn-fg) 30%, transparent);
+
+    --mrdn-winbtn-close-fill: var(--mrdn-winbtn-fill);
+    --mrdn-winbtn-close-fill-hover: var(--mrdn-destructive);
+    --mrdn-winbtn-close-fill-active: color-mix(in srgb, var(--mrdn-destructive) 85%, #000000);
+    --mrdn-winbtn-close-rim: var(--mrdn-winbtn-rim);
+    --mrdn-winbtn-close-rim-hover: var(--mrdn-destructive);
+    --mrdn-winbtn-close-fg: var(--mrdn-winbtn-fg);
+    --mrdn-winbtn-close-fg-hover: var(--mrdn-destructive-on);
+
+    --mrdn-winbtn-min-fill: var(--mrdn-winbtn-fill);
+    --mrdn-winbtn-min-fill-hover: var(--mrdn-winbtn-fill-hover);
+    --mrdn-winbtn-min-fill-active: var(--mrdn-winbtn-fill-active);
+    --mrdn-winbtn-min-rim: var(--mrdn-winbtn-rim);
+    --mrdn-winbtn-min-rim-hover: var(--mrdn-winbtn-rim);
+    --mrdn-winbtn-min-fg: var(--mrdn-winbtn-fg);
+    --mrdn-winbtn-min-fg-hover: var(--mrdn-fg);
+
+    --mrdn-winbtn-max-fill: var(--mrdn-winbtn-fill);
+    --mrdn-winbtn-max-fill-hover: var(--mrdn-winbtn-fill-hover);
+    --mrdn-winbtn-max-fill-active: var(--mrdn-winbtn-fill-active);
+    --mrdn-winbtn-max-rim: var(--mrdn-winbtn-rim);
+    --mrdn-winbtn-max-rim-hover: var(--mrdn-winbtn-rim);
+    --mrdn-winbtn-max-fg: var(--mrdn-winbtn-fg);
+    --mrdn-winbtn-max-fg-hover: var(--mrdn-fg);
 
     /* Radii follow the 5-step corner scale while keeping squircle caps under continuous corners. */
     --mrdn-radius-xs: min(6px, calc(3px * var(--mrdn-corner-scale)));
-    --mrdn-radius-sm: min(var(--mrdn-radius-control-cap), calc(7px * var(--mrdn-corner-scale)));
-    --mrdn-radius-md: min(var(--mrdn-radius-control-cap), calc(9px * var(--mrdn-corner-scale)));
+    --mrdn-radius-sm: min(var(--mrdn-radius-control-cap), calc(var(--mrdn-radius-sm-base) * var(--mrdn-corner-scale)));
+    --mrdn-radius-md: min(var(--mrdn-radius-control-cap), calc(var(--mrdn-radius-md-base) * var(--mrdn-corner-scale)));
     --mrdn-radius-lg: min(20px, calc(12px * var(--mrdn-corner-scale)));
     --mrdn-radius-xl: min(16px, calc(14.5px * var(--mrdn-corner-scale)));
     --mrdn-radius-menu-item: max(0px, calc(var(--mrdn-radius-xl) - 5px / 1.4));
     --mrdn-radius-sidebar-row: min(var(--mrdn-radius-control-cap), calc(8px * var(--mrdn-corner-scale)));
     --mrdn-radius-switch: min(var(--mrdn-radius-control-cap), calc(6.5px * var(--mrdn-corner-scale)));
 
-    /* Surface shadows are off by default in Meridian 0.2.0; enabled via meridian-config.css or prefs.css. */
+    /* Surface shadows are off by default; enabled via meridian-config.css or prefs.css. */
     --mrdn-shadow-bar: none;
     --mrdn-shadow-card: none;
     --mrdn-shadow-dialog: none;

@@ -21,17 +21,17 @@
       --color-violet-100: oklch(from var(--mrdn-accent) 0.18 min(c, 0.04) h) !important;
       --color-violet-110: oklch(from var(--mrdn-accent) 0.15 min(c, 0.03) h) !important;
 
-      /* Replace Nova's lavender-tinted grays with Meridian's Oklab accent-hue neutrals. */
-      --color-violet-desaturated-0: oklch(from var(--mrdn-accent) 0.966 0.0064 h) !important;
-      --color-violet-desaturated-10: oklch(from var(--mrdn-accent) 0.91 0.0075 h) !important;
-      --color-violet-desaturated-20: oklch(from var(--mrdn-accent) 0.83 0.0085 h) !important;
-      --color-violet-desaturated-30: oklch(from var(--mrdn-accent) 0.72 0.0095 h) !important;
-      --color-violet-desaturated-40: oklch(from var(--mrdn-accent) 0.60 0.010 h) !important;
-      --color-violet-desaturated-50: oklch(from var(--mrdn-accent) 0.48 0.011 h) !important;
-      --color-violet-desaturated-60: oklch(from var(--mrdn-accent) 0.37 0.011 h) !important;
-      --color-violet-desaturated-70: oklch(from var(--mrdn-accent) 0.28 0.010 h) !important;
-      --color-violet-desaturated-80: oklch(from var(--mrdn-accent) 0.233 0.0088 h) !important;
-      --color-violet-desaturated-90: oklch(from var(--mrdn-accent) 0.199 0.0146 h) !important;
+      /* Replace Nova's lavender-tinted grays with Meridian's cool-neutral / Oklab-tinted ramp. */
+      --color-violet-desaturated-0: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.966 calc(0.012 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.966 0.002 263)) !important;
+      --color-violet-desaturated-10: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.91 calc(0.018 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.91 0.0025 263)) !important;
+      --color-violet-desaturated-20: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.83 calc(0.02 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.83 0.003 263)) !important;
+      --color-violet-desaturated-30: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.72 calc(0.022 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.72 0.0035 263)) !important;
+      --color-violet-desaturated-40: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.6 calc(0.024 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.6 0.0038 263)) !important;
+      --color-violet-desaturated-50: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.48 calc(0.026 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.48 0.004 263)) !important;
+      --color-violet-desaturated-60: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.37 calc(0.028 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.37 0.0042 263)) !important;
+      --color-violet-desaturated-70: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.28 calc(0.029 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.28 0.004 263)) !important;
+      --color-violet-desaturated-80: color-mix(in oklab, oklch(from var(--mrdn-accent) calc(0.238 + 0.022 * pow(min(c / 0.13, 1), 0.55)) calc(0.028 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.238 0.004 263)) !important;
+      --color-violet-desaturated-90: color-mix(in oklab, oklch(from var(--mrdn-accent) 0.199 calc(0.012 * pow(min(c / 0.13, 1), 0.55)) h) var(--mrdn-surface-tint-scale), oklch(0.199 0.004 263)) !important;
 
       /* Semantic accent and signal tokens. */
       --color-accent-primary: light-dark(var(--mrdn-accent-button), var(--mrdn-accent-ink)) !important;

@@ -31,7 +31,7 @@
   }
 
   #placesList > treechildren::-moz-tree-row {
-    min-height: 32px !important;
+    min-height: var(--mrdn-tree-row-height) !important;
     border-radius: var(--mrdn-radius-sidebar-row) !important;
   }
 

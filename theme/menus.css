@@ -19,7 +19,7 @@
   }
 
   menupopup :is(menu, menuitem) {
-    min-height: 32px !important;
+    min-height: var(--mrdn-menu-item-height) !important;
     border-radius: var(--mrdn-radius-menu-item) !important;
   }
 
@@ -29,7 +29,7 @@
   }
 
   #context-navigation > .menuitem-iconic {
-    min-height: 32px !important;
+    min-height: var(--mrdn-menu-item-height) !important;
     border-radius: var(--mrdn-radius-menu-item) !important;
   }
 

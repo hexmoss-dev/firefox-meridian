@@ -48,8 +48,25 @@
     transform var(--mrdn-spring-quick) !important;
 }
 
+.titlebar-min {
+  color: var(--mrdn-winbtn-min-fg) !important;
+}
+
 .titlebar-min > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-min-fill) !important;
+  border-color: var(--mrdn-winbtn-min-rim) !important;
   background-image: url("../../icons/window-minimize.svg") !important;
+}
+
+.titlebar-max,
+.titlebar-restore {
+  color: var(--mrdn-winbtn-max-fg) !important;
+}
+
+.titlebar-max > .toolbarbutton-icon,
+.titlebar-restore > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-max-fill) !important;
+  border-color: var(--mrdn-winbtn-max-rim) !important;
 }
 
 .titlebar-max > .toolbarbutton-icon {
@@ -60,32 +77,102 @@
   background-image: url("../../icons/window-restore.svg") !important;
 }
 
+.titlebar-close {
+  color: var(--mrdn-winbtn-close-fg) !important;
+}
+
 .titlebar-close > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-close-fill) !important;
+  border-color: var(--mrdn-winbtn-close-rim) !important;
   background-image: url("../../icons/window-close.svg") !important;
 }
 
-.titlebar-button:hover {
-  color: var(--mrdn-fg) !important;
+/* Unfocused windows mute both neutral and colored buttons to neutral gray at rest.
+ * Keep Firefox's inactive titlebar opacity off the button box so glyphs are not double-dimmed
+ * and hovered buttons restore at full opacity. */
+:root[customtitlebar] .browser-titlebar:-moz-window-inactive {
+  opacity: 1 !important;
 }
 
-.titlebar-button:hover > .toolbarbutton-icon {
-  background-color: var(--mrdn-winbtn-fill) !important;
+:root[customtitlebar] .browser-titlebar:-moz-window-inactive > :not(.titlebar-buttonbox-container) {
+  opacity: var(--inactive-titlebar-opacity, 0.6) !important;
 }
 
-.titlebar-button:hover:active > .toolbarbutton-icon {
+:root:-moz-window-inactive .titlebar-button {
+  color: var(--mrdn-winbtn-fg-unfocused) !important;
+}
+
+:root:-moz-window-inactive .titlebar-button > .toolbarbutton-icon {
   background-color: var(--mrdn-winbtn-fill) !important;
+  border-color: var(--mrdn-winbtn-rim) !important;
+}
+
+.titlebar-min:hover,
+.titlebar-min:hover:active,
+:root:-moz-window-inactive .titlebar-min:hover,
+:root:-moz-window-inactive .titlebar-min:hover:active {
+  color: var(--mrdn-winbtn-min-fg-hover) !important;
+}
+
+.titlebar-min:hover > .toolbarbutton-icon,
+:root:-moz-window-inactive .titlebar-min:hover > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-min-fill-hover) !important;
+  border-color: var(--mrdn-winbtn-min-rim-hover) !important;
+}
+
+.titlebar-min:hover:active > .toolbarbutton-icon,
+:root:-moz-window-inactive .titlebar-min:hover:active > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-min-fill-active) !important;
+  border-color: var(--mrdn-winbtn-min-rim-hover) !important;
+  transform: scale(0.92) !important;
+}
+
+.titlebar-max:hover,
+.titlebar-max:hover:active,
+.titlebar-restore:hover,
+.titlebar-restore:hover:active,
+:root:-moz-window-inactive .titlebar-max:hover,
+:root:-moz-window-inactive .titlebar-max:hover:active,
+:root:-moz-window-inactive .titlebar-restore:hover,
+:root:-moz-window-inactive .titlebar-restore:hover:active {
+  color: var(--mrdn-winbtn-max-fg-hover) !important;
+}
+
+.titlebar-max:hover > .toolbarbutton-icon,
+.titlebar-restore:hover > .toolbarbutton-icon,
+:root:-moz-window-inactive .titlebar-max:hover > .toolbarbutton-icon,
+:root:-moz-window-inactive .titlebar-restore:hover > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-max-fill-hover) !important;
+  border-color: var(--mrdn-winbtn-max-rim-hover) !important;
+}
+
+.titlebar-max:hover:active > .toolbarbutton-icon,
+.titlebar-restore:hover:active > .toolbarbutton-icon,
+:root:-moz-window-inactive .titlebar-max:hover:active > .toolbarbutton-icon,
+:root:-moz-window-inactive .titlebar-restore:hover:active > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-max-fill-active) !important;
+  border-color: var(--mrdn-winbtn-max-rim-hover) !important;
   transform: scale(0.92) !important;
 }
 
 .titlebar-close:hover,
-.titlebar-close:hover:active {
-  color: var(--mrdn-destructive-on) !important;
+.titlebar-close:hover:active,
+:root:-moz-window-inactive .titlebar-close:hover,
+:root:-moz-window-inactive .titlebar-close:hover:active {
+  color: var(--mrdn-winbtn-close-fg-hover) !important;
 }
 
 .titlebar-close:hover > .toolbarbutton-icon,
-.titlebar-close:hover:active > .toolbarbutton-icon {
-  background-color: var(--mrdn-destructive) !important;
-  border-color: var(--mrdn-destructive) !important;
+:root:-moz-window-inactive .titlebar-close:hover > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-close-fill-hover) !important;
+  border-color: var(--mrdn-winbtn-close-rim-hover) !important;
+}
+
+.titlebar-close:hover:active > .toolbarbutton-icon,
+:root:-moz-window-inactive .titlebar-close:hover:active > .toolbarbutton-icon {
+  background-color: var(--mrdn-winbtn-close-fill-active) !important;
+  border-color: var(--mrdn-winbtn-close-rim-hover) !important;
+  transform: scale(0.92) !important;
 }
 
 .titlebar-button:focus-visible > .toolbarbutton-icon {
