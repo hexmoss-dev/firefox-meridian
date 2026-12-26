@@ -5,13 +5,17 @@ from __future__ import annotations
 
 import argparse
 import configparser
+import errno
 import os
 import re
+import secrets
+import stat
 import sys
-import tempfile
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+MAX_PROFILES_INI_BYTES = 2 * 1024 * 1024
 
 CORNER_SCALES: dict[str, str] = {
     "none": "0",
@@ -195,7 +199,8 @@ def format_css_font_stack(pango_font: str, fallbacks: tuple[str, ...]) -> str:
 
 
 def _quote_css_family(family: str) -> str:
-    escaped = family.replace("\\", "\\\\").replace('"', '\\"')
+    cleaned = "".join(ch for ch in family if ord(ch) >= 0x20 and ord(ch) != 0x7F)
+    escaped = cleaned.replace("\\", "\\\\").replace('"', '\\"')
     return f'"{escaped}"'
 
 
@@ -312,17 +317,147 @@ def render_config_css(tokens: MeridianTokens) -> str:
     )
 
 
-def write_atomic(target: Path, content: str) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=".meridian-config-", suffix=".css", dir=target.parent)
-    tmp_path = Path(tmp_name)
+def _sandbox_base_for(path: Path) -> tuple[Path, tuple[str, ...]] | None:
+    parts = path.parts
+    for idx, part in enumerate(parts):
+        if part == ".var" and idx + 2 < len(parts) and parts[idx + 1] == "app":
+            return Path(*parts[: idx + 3]), parts[idx + 3 :]
+        if part == "snap" and idx + 2 < len(parts) and parts[idx + 2] == "common":
+            return Path(*parts[: idx + 3]), parts[idx + 3 :]
+    return None
+
+
+def _is_sandboxed_root(root: Path) -> bool:
+    return _sandbox_base_for(root) is not None
+
+
+def _open_dir_nofollow(
+    base_dir: Path,
+    rel_parts: tuple[str, ...],
+    *,
+    allow_symlink_index: int | None = None,
+    create_missing: bool = False,
+) -> int | None:
     try:
+        cur_fd = os.open(base_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    except OSError:
+        return None
+    try:
+        for idx, part in enumerate(rel_parts):
+            if not part or part in (".", "..") or "/" in part:
+                os.close(cur_fd)
+                return None
+            flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC
+            if idx != allow_symlink_index:
+                flags |= os.O_NOFOLLOW
+            try:
+                next_fd = os.open(part, flags, dir_fd=cur_fd)
+            except FileNotFoundError:
+                if not create_missing:
+                    os.close(cur_fd)
+                    return None
+                os.mkdir(part, dir_fd=cur_fd)
+                next_fd = os.open(part, flags | os.O_NOFOLLOW, dir_fd=cur_fd)
+            except OSError:
+                os.close(cur_fd)
+                return None
+            os.close(cur_fd)
+            cur_fd = next_fd
+        return cur_fd
+    except BaseException:
+        os.close(cur_fd)
+        raise
+
+
+def _open_firefox_root_fd(root: Path) -> int | None:
+    sandbox = _sandbox_base_for(root)
+    if sandbox is not None:
+        base, rel = sandbox
+        return _open_dir_nofollow(base, rel)
+    try:
+        return os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    except OSError:
+        return None
+
+
+def _open_target_parent_fd(target: Path, *, create_missing: bool) -> int:
+    parent = target.parent
+    sandbox = _sandbox_base_for(parent)
+    if sandbox is not None:
+        base, rel = sandbox
+        fd = _open_dir_nofollow(base, rel, create_missing=create_missing)
+        if fd is None:
+            raise OSError(errno.ELOOP, "refusing symlinked or missing sandbox path", str(parent))
+        return fd
+
+    if len(parent.parts) >= 4 and parent.parts[-3:] == ("chrome", "firefox-meridian", "theme"):
+        profile_dir = parent.parents[2]
+        if profile_dir.is_symlink():
+            raise OSError(errno.ELOOP, "refusing symlinked profile directory", str(profile_dir))
+        fd = _open_dir_nofollow(
+            profile_dir,
+            ("chrome", "firefox-meridian", "theme"),
+            allow_symlink_index=1,
+            create_missing=create_missing,
+        )
+        if fd is None:
+            raise OSError(errno.ELOOP, "refusing symlinked or missing theme path", str(parent))
+        return fd
+
+    if create_missing:
+        parent.mkdir(parents=True, exist_ok=True)
+    return os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+
+
+def _is_symlink_in_dir(dir_fd: int, name: str) -> bool:
+    try:
+        st = os.lstat(name, dir_fd=dir_fd)
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(st.st_mode)
+
+
+def write_atomic(target: Path, content: str) -> None:
+    if not target.name or target.name in (".", "..") or "/" in target.name:
+        raise OSError(errno.EINVAL, "invalid target filename", str(target))
+    parent_fd = _open_target_parent_fd(target, create_missing=True)
+    tmp_name: str | None = None
+    try:
+        if _is_symlink_in_dir(parent_fd, target.name):
+            raise OSError(errno.ELOOP, "refusing to overwrite symlink", str(target))
+        for _ in range(32):
+            candidate = f".meridian-config-{secrets.token_hex(8)}.css"
+            try:
+                fd = os.open(
+                    candidate,
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                    0o600,
+                    dir_fd=parent_fd,
+                )
+                tmp_name = candidate
+                break
+            except FileExistsError:
+                continue
+        else:
+            raise OSError(errno.EEXIST, "failed to allocate unique temp file", str(target))
+
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(content)
-        os.replace(tmp_path, target)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if _is_symlink_in_dir(parent_fd, target.name):
+            raise OSError(errno.ELOOP, "refusing to overwrite symlink", str(target))
+        os.replace(tmp_name, target.name, src_dir_fd=parent_fd, dst_dir_fd=parent_fd)
+        tmp_name = None
     except OSError:
-        tmp_path.unlink(missing_ok=True)
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name, dir_fd=parent_fd)
+            except OSError:
+                pass
         raise
+    finally:
+        os.close(parent_fd)
 
 
 def discover_firefox_roots() -> list[Path]:
@@ -337,59 +472,149 @@ def discover_firefox_roots() -> list[Path]:
         home / "snap" / "firefox" / "common" / ".mozilla" / "firefox",
     ]
     roots: list[Path] = []
-    seen: set[Path] = set()
+    seen: set[tuple[int, int]] = set()
     for candidate in candidates:
-        if not candidate.is_dir():
+        fd = _open_firefox_root_fd(candidate)
+        if fd is None:
             continue
-        resolved = candidate.resolve()
-        if resolved not in seen:
-            seen.add(resolved)
+        try:
+            st = os.fstat(fd)
+        finally:
+            os.close(fd)
+        key = (st.st_dev, st.st_ino)
+        if key not in seen:
+            seen.add(key)
             roots.append(candidate)
     return roots
 
 
 def discover_profiles() -> list[Path]:
     profiles: list[Path] = []
-    seen: set[Path] = set()
+    seen: set[tuple[int, int]] = set()
     for root in discover_firefox_roots():
         for profile_dir in _profiles_in_root(root):
-            resolved = profile_dir.resolve()
-            if resolved not in seen:
-                seen.add(resolved)
-                profiles.append(resolved)
+            try:
+                st = os.lstat(profile_dir)
+            except OSError:
+                continue
+            if not stat.S_ISDIR(st.st_mode):
+                continue
+            key = (st.st_dev, st.st_ino)
+            if key not in seen:
+                seen.add(key)
+                profiles.append(profile_dir)
     return profiles
 
 
 def discover_installed_targets() -> list[Path]:
     targets: list[Path] = []
-    seen_realpaths: set[Path] = set()
-    for profile_dir in discover_profiles():
-        config_css = profile_dir / "chrome" / "firefox-meridian" / "theme" / "meridian-config.css"
-        if not config_css.parent.is_dir():
-            continue
-        resolved = config_css.resolve()
-        if resolved not in seen_realpaths:
-            seen_realpaths.add(resolved)
-            targets.append(resolved)
+    seen_targets: set[tuple[int, int, str]] = set()
+    for root in discover_firefox_roots():
+        for profile_dir in _profiles_in_root(root):
+            config_css = profile_dir / "chrome" / "firefox-meridian" / "theme" / "meridian-config.css"
+            try:
+                theme_fd = _open_target_parent_fd(config_css, create_missing=False)
+            except OSError:
+                continue
+            try:
+                if _is_symlink_in_dir(theme_fd, config_css.name):
+                    continue
+                st = os.fstat(theme_fd)
+            finally:
+                os.close(theme_fd)
+            key = (st.st_dev, st.st_ino, config_css.name)
+            if key not in seen_targets:
+                seen_targets.add(key)
+                targets.append(config_css)
     return targets
 
 
+def _read_bounded_ini(root_fd: int) -> str | None:
+    try:
+        ini_fd = os.open(
+            "profiles.ini",
+            os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+            dir_fd=root_fd,
+        )
+    except OSError:
+        return None
+    try:
+        st = os.fstat(ini_fd)
+        if not stat.S_ISREG(st.st_mode):
+            return None
+        with os.fdopen(ini_fd, "rb") as handle:
+            ini_fd = -1
+            raw = handle.read(MAX_PROFILES_INI_BYTES + 1)
+    except OSError:
+        if ini_fd >= 0:
+            os.close(ini_fd)
+        return None
+    if len(raw) > MAX_PROFILES_INI_BYTES:
+        return None
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _open_rel_dir_from_fd(root_fd: int, rel_parts: tuple[str, ...]) -> int | None:
+    if not rel_parts:
+        return None
+    cur_fd = os.dup(root_fd)
+    try:
+        for part in rel_parts:
+            if not part or part in (".", "..") or "/" in part:
+                os.close(cur_fd)
+                return None
+            try:
+                next_fd = os.open(
+                    part,
+                    os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                    dir_fd=cur_fd,
+                )
+            except OSError:
+                os.close(cur_fd)
+                return None
+            os.close(cur_fd)
+            cur_fd = next_fd
+        return cur_fd
+    except BaseException:
+        os.close(cur_fd)
+        raise
+
+
 def _profiles_in_root(root: Path) -> list[Path]:
-    ini_path = root / "profiles.ini"
-    if not ini_path.is_file():
+    root_fd = _open_firefox_root_fd(root)
+    if root_fd is None:
         return []
-    parser = configparser.RawConfigParser()
-    parser.read(ini_path, encoding="utf-8")
-    profiles: list[Path] = []
-    for section in parser.sections():
-        if not section.startswith("Profile") or not parser.has_option(section, "Path"):
-            continue
-        raw_path = parser.get(section, "Path")
-        is_relative = parser.get(section, "IsRelative", fallback="1") == "1"
-        profile_dir = (root / raw_path) if is_relative else Path(raw_path)
-        if profile_dir.is_dir():
-            profiles.append(profile_dir)
-    return profiles
+    try:
+        ini_text = _read_bounded_ini(root_fd)
+        if ini_text is None:
+            return []
+        parser = configparser.RawConfigParser()
+        try:
+            parser.read_string(ini_text)
+        except configparser.Error:
+            return []
+        profiles: list[Path] = []
+        for section in parser.sections():
+            if not section.startswith("Profile") or not parser.has_option(section, "Path"):
+                continue
+            raw_path = parser.get(section, "Path")
+            is_relative = parser.get(section, "IsRelative", fallback="1") == "1"
+            if not is_relative or not raw_path:
+                continue
+            rel = Path(raw_path)
+            if rel.is_absolute():
+                continue
+            prof_fd = _open_rel_dir_from_fd(root_fd, rel.parts)
+            if prof_fd is None:
+                continue
+            os.close(prof_fd)
+            profiles.append(root / rel)
+        return profiles
+    finally:
+        os.close(root_fd)
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -450,12 +675,21 @@ def resolve_outputs(args: argparse.Namespace) -> list[Path]:
         targets.append(repo_root / "theme" / "meridian-config.css")
 
     deduped: list[Path] = []
-    seen: set[Path] = set()
+    seen: set[tuple[int, int, str] | Path] = set()
     for target in targets:
-        resolved = target.resolve()
-        if resolved not in seen:
-            seen.add(resolved)
-            deduped.append(resolved)
+        try:
+            parent_fd = _open_target_parent_fd(target, create_missing=False)
+        except OSError:
+            key: tuple[int, int, str] | Path = target
+        else:
+            try:
+                st = os.fstat(parent_fd)
+            finally:
+                os.close(parent_fd)
+            key = (st.st_dev, st.st_ino, target.name)
+        if key not in seen:
+            seen.add(key)
+            deduped.append(target)
     return deduped
 
 
