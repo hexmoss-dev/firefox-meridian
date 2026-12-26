@@ -28,7 +28,7 @@ Options:
 - `./scripts/install.sh --profile /path/to/profile` targets a specific profile directory.
 - `./scripts/install.sh --link` symlinks this repository for live editing.
 - `./scripts/install.sh --no-userjs` leaves `user.js` untouched.
-- `./scripts/install.sh --no-sync` skips reading `~/.config/meridian/*.toml` (uses Meridian 0.7.0 defaults: Large 1.5x corners, Default density, neutral window buttons, 5% surface tint, shadows off, Manrope font).
+- `./scripts/install.sh --no-sync` skips reading `~/.config/meridian/*.toml` (uses Meridian defaults: Large 1.5x corners, Default density, neutral window buttons, 3.5% surface tint, shadows off, Manrope font).
 - `./scripts/install.sh --pin-accent` pins the named accent from `appearance.toml` instead of using live `AccentColor`.
 - `./scripts/install.sh --sync-only` refreshes `meridian-config.css` in installed profiles after changing Meridian settings.
 - `./scripts/install.sh --install-systemd` installs and enables a systemd user `.path` unit (`firefox-meridian-sync.path`) that re-runs `sync-meridian.py --all-profiles` when `appearance.toml`, `surfaces.toml`, or `fonts.toml` changes (changes apply on next Firefox launch).

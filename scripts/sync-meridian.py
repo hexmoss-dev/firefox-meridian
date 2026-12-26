@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import configparser
 import errno
+import math
 import os
 import re
 import secrets
@@ -15,7 +16,9 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-MAX_PROFILES_INI_BYTES = 2 * 1024 * 1024
+# Caps Meridian TOML and Firefox profiles.ini reads so tampered or non-regular files
+# cannot block or exhaust memory during background sync.
+MAX_CONFIG_BYTES = 256 * 1024
 
 CORNER_SCALES: dict[str, str] = {
     "none": "0",
@@ -145,24 +148,45 @@ def default_meridian_config_dir() -> Path:
     return base_dir / "meridian"
 
 
+def _read_regular_bytes(file_path: Path, max_bytes: int = MAX_CONFIG_BYTES) -> bytes:
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(file_path, flags)
+    try:
+        file_stat = os.fstat(fd)
+        if not stat.S_ISREG(file_stat.st_mode):
+            raise ValueError(f"{file_path} is not a regular file")
+        if file_stat.st_size > max_bytes:
+            raise ValueError(f"{file_path} exceeds {max_bytes} bytes")
+    except BaseException:
+        os.close(fd)
+        raise
+    with os.fdopen(fd, "rb") as handle:
+        raw = handle.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError(f"{file_path} exceeds {max_bytes} bytes")
+    return raw
+
+
 def load_toml_group(config_dir: Path, group_name: str) -> dict[str, object]:
     file_path = config_dir / f"{group_name}.toml"
-    if not file_path.exists():
-        return {}
     try:
-        with file_path.open("rb") as handle:
-            parsed = tomllib.load(handle)
-    except tomllib.TOMLDecodeError as err:
-        raise ValueError(f"failed to parse {file_path}: {err}") from err
+        raw = _read_regular_bytes(file_path)
+    except FileNotFoundError:
+        return {}
     except OSError as err:
         raise ValueError(f"failed to read {file_path}: {err}") from err
+    try:
+        parsed = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
+        raise ValueError(f"failed to parse {file_path}: {err}") from err
     return parsed
 
 
 def format_surface_tint(enabled: bool, strength: float) -> str:
     if not enabled:
         return "0%"
-    clamped = max(0.0, min(1.0, strength))
+    finite = strength if math.isfinite(strength) else 0.0
+    clamped = max(0.0, min(1.0, finite))
     percent = (0.02 + 0.06 * clamped) * 100.0
     rounded = round(percent, 2)
     return f"{rounded:g}%"
@@ -219,7 +243,11 @@ def _read_float(table: dict[str, object], key: str, default: float, origin: str)
         return default
     raw_value = table[key]
     if isinstance(raw_value, (int, float)) and not isinstance(raw_value, bool):
-        return float(raw_value)
+        value = float(raw_value)
+        if math.isfinite(value):
+            return value
+        print(f"warning: {origin}: ignoring non-finite {key}={raw_value!r}", file=sys.stderr)
+        return default
     print(f"warning: {origin}: ignoring non-numeric {key}={raw_value!r}", file=sys.stderr)
     return default
 
@@ -251,7 +279,7 @@ def read_meridian_tokens(config_dir: Path, pin_accent: bool) -> MeridianTokens:
     accent = _resolve_pinned_accent(appearance) if pin_accent else None
 
     tint_enabled = _read_bool(surfaces, "tint", True, "surfaces.toml")
-    tint_strength = _read_float(surfaces, "tint-strength", 0.5, "surfaces.toml")
+    tint_strength = _read_float(surfaces, "tint-strength", 0.25, "surfaces.toml")
     surface_tint_percent = format_surface_tint(tint_enabled, tint_strength)
     shadows = _read_bool(surfaces, "shadows", False, "surfaces.toml")
 
@@ -544,12 +572,12 @@ def _read_bounded_ini(root_fd: int) -> str | None:
             return None
         with os.fdopen(ini_fd, "rb") as handle:
             ini_fd = -1
-            raw = handle.read(MAX_PROFILES_INI_BYTES + 1)
+            raw = handle.read(MAX_CONFIG_BYTES + 1)
     except OSError:
         if ini_fd >= 0:
             os.close(ini_fd)
         return None
-    if len(raw) > MAX_PROFILES_INI_BYTES:
+    if len(raw) > MAX_CONFIG_BYTES:
         return None
     try:
         return raw.decode("utf-8")
