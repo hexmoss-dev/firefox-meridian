@@ -238,7 +238,6 @@ from pathlib import Path
 
 target = Path(sys.argv[1])
 marker = "/* firefox-meridian */"
-
 parent_fd = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
 tmp_name = None
 try:
@@ -337,14 +336,22 @@ try:
     cleaned = []
     inside = False
     for line in existing:
-        if line.strip() == begin:
+        stripped = line.strip()
+        if stripped == begin:
+            if inside:
+                sys.exit(f"error: nested {begin} marker in {target}")
             inside = True
             continue
-        if line.strip() == end:
+        if stripped == end:
+            if not inside:
+                sys.exit(f"error: stray {end} marker without {begin} in {target}")
             inside = False
             continue
         if not inside:
             cleaned.append(line)
+
+    if inside:
+        sys.exit(f"error: unclosed {begin} marker in {target}; refusing to overwrite user.js")
 
     if cleaned and cleaned[-1].strip():
         cleaned.append("")
@@ -388,7 +395,6 @@ from pathlib import Path
 
 target = Path(sys.argv[1])
 begin, end = sys.argv[2], sys.argv[3]
-
 parent_fd = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
 tmp_name = None
 try:
@@ -414,14 +420,22 @@ try:
     cleaned = []
     inside = False
     for line in lines:
-        if line.strip() == begin:
+        stripped = line.strip()
+        if stripped == begin:
+            if inside:
+                sys.exit(f"error: nested {begin} marker in {target}")
             inside = True
             continue
-        if line.strip() == end:
+        if stripped == end:
+            if not inside:
+                sys.exit(f"error: stray {end} marker without {begin} in {target}")
             inside = False
             continue
         if not inside:
             cleaned.append(line)
+
+    if inside:
+        sys.exit(f"error: unclosed {begin} marker in {target}; refusing to overwrite user.js")
 
     while cleaned and not cleaned[-1].strip():
         cleaned.pop()
@@ -533,20 +547,71 @@ install_systemd_units() {
   mkdir -p "$unit_dir"
 
   python3 - "${REPO_DIR}/systemd/firefox-meridian-sync.service" \
+    "${REPO_DIR}/systemd/firefox-meridian-sync.path" \
     "${unit_dir}/firefox-meridian-sync.service" \
-    "${REPO_DIR}/scripts/sync-meridian.py" <<'PY'
+    "${unit_dir}/firefox-meridian-sync.path" \
+    "${REPO_DIR}/scripts/sync-meridian.py" \
+    "$CONFIG_DIR" \
+    "$PIN_ACCENT" <<'PY'
+import os
 import sys
+import tempfile
 from pathlib import Path
 
-template_path, output_path, script_path = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
-if any(ch in script_path for ch in ("\n", "\r", "\0")):
-    sys.exit("error: sync script path contains control characters")
-quoted = '"' + script_path.replace("\\", "\\\\").replace('"', '\\"') + '"'
-rendered = template_path.read_text(encoding="utf-8").replace("@SYNC_SCRIPT@", quoted)
-output_path.write_text(rendered, encoding="utf-8")
+(
+    service_tpl,
+    path_tpl,
+    service_out,
+    path_out,
+    script_path,
+    config_dir,
+    pin_accent,
+) = (
+    Path(sys.argv[1]),
+    Path(sys.argv[2]),
+    Path(sys.argv[3]),
+    Path(sys.argv[4]),
+    sys.argv[5],
+    sys.argv[6],
+    sys.argv[7] == "1",
+)
+
+def systemd_quote(value: str) -> str:
+    if any(ch in value for ch in ("\n", "\r", "\0")):
+        sys.exit(f"error: systemd argument contains control characters: {value!r}")
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
+    return f'"{escaped}"'
+
+def write_atomic_unit(dest: Path, text: str) -> None:
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=dest.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, dest)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+extra_args: list[str] = []
+if config_dir:
+    extra_args.extend(["--config-dir", systemd_quote(config_dir)])
+if pin_accent:
+    extra_args.append("--pin-accent")
+
+exec_tail = " ".join([systemd_quote(script_path), *extra_args])
+service_text = service_tpl.read_text(encoding="utf-8").replace("@SYNC_SCRIPT@", exec_tail)
+write_atomic_unit(service_out, service_text)
+
+path_text = path_tpl.read_text(encoding="utf-8")
+if config_dir:
+    if any(ch in config_dir for ch in ("\n", "\r", "\0")):
+        sys.exit(f"error: config directory contains control characters: {config_dir!r}")
+    escaped_dir = config_dir.replace("%", "%%")
+    path_text = path_text.replace("%E/meridian", escaped_dir)
+write_atomic_unit(path_out, path_text)
 PY
-  cp "${REPO_DIR}/systemd/firefox-meridian-sync.path" \
-    "${unit_dir}/firefox-meridian-sync.path"
 
   if has_user_systemd; then
     systemctl --user daemon-reload

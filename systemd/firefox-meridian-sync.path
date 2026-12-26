@@ -2,11 +2,11 @@
 Description=Watch Meridian appearance settings for Firefox theme sync
 
 [Path]
-# Meridian updates settings by atomic rename inside ~/.config/meridian.
-PathChanged=%h/.config/meridian
-PathChanged=%h/.config/meridian/appearance.toml
-PathChanged=%h/.config/meridian/surfaces.toml
-PathChanged=%h/.config/meridian/fonts.toml
+# Meridian updates settings by atomic rename inside $XDG_CONFIG_HOME/meridian.
+PathChanged=%E/meridian
+PathChanged=%E/meridian/appearance.toml
+PathChanged=%E/meridian/surfaces.toml
+PathChanged=%E/meridian/fonts.toml
 Unit=firefox-meridian-sync.service
 
 [Install]
