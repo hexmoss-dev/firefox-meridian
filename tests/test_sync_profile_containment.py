@@ -133,6 +133,91 @@ class ProfileContainmentTests(unittest.TestCase):
                 (outside_prof / "chrome" / "firefox-meridian" / "theme" / "meridian-config.css").exists()
             )
 
+    def test_install_sh_refuses_symlinks_and_quotes_systemd_execstart(self) -> None:
+        import os
+        import shutil
+        import subprocess
+
+        repo_root = Path(__file__).resolve().parent.parent
+        install_sh = repo_root / "scripts" / "install.sh"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            victim = base / "victim.txt"
+            victim.write_text("do-not-touch\n", encoding="utf-8")
+
+            profile = base / ".var" / "app" / "org.mozilla.firefox" / ".mozilla" / "firefox" / "p.default"
+            profile.mkdir(parents=True)
+            (profile / "user.js").symlink_to(victim)
+
+            for extra in ([], ["--uninstall"]):
+                res = subprocess.run(
+                    ["bash", str(install_sh), "--profile", str(profile), "--no-sync", *extra],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(res.returncode, 0)
+                self.assertEqual(victim.read_text(encoding="utf-8"), "do-not-touch\n")
+
+            profile2 = base / ".var" / "app" / "org.mozilla.firefox" / ".mozilla" / "firefox" / "p2.default"
+            outside_chrome = base / "outside-chrome"
+            outside_chrome.mkdir()
+            outside_marker = outside_chrome / "keep"
+            outside_marker.write_text("safe", encoding="utf-8")
+            profile2.mkdir(parents=True)
+            (profile2 / "chrome").symlink_to(outside_chrome)
+
+            for extra in ([], ["--uninstall"]):
+                res2 = subprocess.run(
+                    ["bash", str(install_sh), "--profile", str(profile2), "--no-sync", *extra],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(res2.returncode, 0)
+                self.assertTrue(outside_marker.exists())
+                self.assertFalse((outside_chrome / "firefox-meridian").exists())
+
+            # REPO_DIR with space, ampersand, and pipe must render valid quoted ExecStart=
+            weird_repo = base / "repo & | space"
+            shutil.copytree(repo_root / "scripts", weird_repo / "scripts")
+            shutil.copytree(repo_root / "systemd", weird_repo / "systemd")
+            shutil.copytree(repo_root / "theme", weird_repo / "theme")
+            shutil.copytree(repo_root / "icons", weird_repo / "icons")
+            shutil.copytree(repo_root / "configuration", weird_repo / "configuration")
+            shutil.copy2(repo_root / "userChrome.css", weird_repo / "userChrome.css")
+            shutil.copy2(repo_root / "userContent.css", weird_repo / "userContent.css")
+            good_profile = base / "native-profile"
+            good_profile.mkdir()
+            xdg_config = base / "xdg-config"
+            env = dict(os.environ)
+            env["XDG_CONFIG_HOME"] = str(xdg_config)
+            env["XDG_RUNTIME_DIR"] = str(base / "no-bus")
+            res3 = subprocess.run(
+                [
+                    "bash",
+                    str(weird_repo / "scripts" / "install.sh"),
+                    "--profile",
+                    str(good_profile),
+                    "--no-sync",
+                    "--install-systemd",
+                ],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=False,
+            )
+            self.assertEqual(res3.returncode, 0, res3.stderr)
+            unit_text = (
+                xdg_config / "systemd" / "user" / "firefox-meridian-sync.service"
+            ).read_text(encoding="utf-8")
+            expected_script = f"{weird_repo}/scripts/sync-meridian.py"
+            self.assertIn(
+                f'ExecStart=/usr/bin/python3 "{expected_script}" --all-profiles',
+                unit_text,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
