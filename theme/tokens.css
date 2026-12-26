@@ -3,7 +3,7 @@
   :root.nova-tokens,
   :host(.anonymous-content-host) {
     --mrdn-accent: AccentColor;
-    --mrdn-surface-tint: 5%;
+    --mrdn-surface-tint: 3.5%;
     --mrdn-surface-tint-scale: clamp(0%, calc(var(--mrdn-surface-tint) / 0.08), 100%);
     --mrdn-corner-scale: 1.5;
     --mrdn-radius-control-cap: 12px;
