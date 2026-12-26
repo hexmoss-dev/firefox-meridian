@@ -133,7 +133,7 @@
     :root,
     :root.nova-tokens,
     :host(.anonymous-content-host) {
-      --mrdn-surface-tint: 5%;
+      --mrdn-surface-tint: 3.5%;
     }
   }
 
