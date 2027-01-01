@@ -100,48 +100,67 @@ treechildren::-moz-tree-row(selected, current, focus) {
     font-weight: 600 !important;
   }
 
-  /* Keep open urlbar border clean when surface shadows are disabled. */
+  /* Open urlbar popover shares the floating double-hairline rim across both clipped halves. */
   :root:is([theme-in-app], :not([lwtheme])) .urlbar[popover-open] > .urlbar-background,
   :root:is([theme-in-app], :not([lwtheme])) .urlbar[popover-open] .urlbarView-background {
-    border-color: var(--mrdn-rim-strong) !important;
-    box-shadow: var(--mrdn-shadow-card) !important;
+    border-color: var(--mrdn-floating-border) !important;
+    background-clip: padding-box !important;
+    box-shadow: var(--mrdn-floating-shadow-card) !important;
   }
 
-  /* Arrow panels and tooltips share Meridian's flat floating surface (menupopup lives in theme/menus.css). */
+  /* Arrow panels and tooltips share the floating surface rim (menupopup lives in theme/menus.css). */
   panel {
     font-family: var(--mrdn-font-ui) !important;
     --panel-background-color: var(--mrdn-floating) !important;
     --panel-text-color: var(--mrdn-fg) !important;
-    --panel-border-color: var(--mrdn-rim) !important;
-    --panel-box-shadow: var(--mrdn-shadow-bar) !important;
+    --panel-border-color: var(--mrdn-floating-border) !important;
+    --panel-box-shadow: var(--mrdn-floating-shadow-bar) !important;
     --panel-separator-color: var(--mrdn-rim) !important;
   }
 
   panel[type="arrow"]::part(content) {
     background-color: var(--mrdn-floating) !important;
     color: var(--mrdn-fg) !important;
-    border: 1px solid var(--mrdn-rim) !important;
-    box-shadow: var(--mrdn-shadow-bar) !important;
+    border: 1px solid var(--mrdn-floating-border) !important;
+    box-shadow: var(--mrdn-floating-shadow-bar) !important;
   }
 
   tooltip {
     appearance: none !important;
     background-color: var(--mrdn-floating) !important;
     color: var(--mrdn-fg) !important;
-    border: 1px solid var(--mrdn-rim) !important;
+    border: 1px solid var(--mrdn-floating-border) !important;
     border-radius: var(--mrdn-radius-sm) !important;
-    box-shadow: var(--mrdn-shadow-bar) !important;
+    box-shadow: var(--mrdn-floating-shadow-bar) !important;
     padding: 4px 10px !important;
     font-family: var(--mrdn-font-ui) !important;
+  }
+
+  @media (-moz-gtk-csd-transparency-available) {
+    panel::part(content),
+    tooltip {
+      background-clip: padding-box !important;
+    }
   }
 
   #statuspanel-label {
     background-color: var(--mrdn-floating) !important;
     color: var(--mrdn-fg-dim) !important;
-    border: 1px solid var(--mrdn-rim) !important;
+    border: 1px solid var(--mrdn-floating-border) !important;
+    background-clip: padding-box !important;
     border-radius: var(--mrdn-radius-sm) !important;
-    box-shadow: var(--mrdn-shadow-bar) !important;
+    box-shadow: var(--mrdn-floating-shadow-bar) !important;
     font-family: var(--mrdn-font-ui) !important;
+  }
+
+  /* Legacy separate searchbar popup sits flush under the input without a top border. */
+  #PopupSearchAutoComplete {
+    --panel-box-shadow: var(--mrdn-shadow-bar) !important;
+  }
+
+  /* Match content-area.css outline width to the 1 px outer floating hairline (inner rim lives in theme/dialogs.css). */
+  :root:is([theme-in-app], :not([lwtheme])) .dialogBox:not(.spotlightBox) {
+    outline: 1px solid var(--mrdn-floating-border) !important;
   }
 
   findbar {
@@ -161,7 +180,8 @@ treechildren::-moz-tree-row(selected, current, focus) {
   #ctrlTab-panel {
     --panel-background-color: var(--mrdn-floating) !important;
     --panel-text-color: var(--mrdn-fg) !important;
-    --panel-border-color: var(--mrdn-rim) !important;
+    --panel-border-color: var(--mrdn-floating-border) !important;
+    --panel-box-shadow: var(--mrdn-floating-shadow-bar) !important;
   }
 
   .ctrlTab-preview,

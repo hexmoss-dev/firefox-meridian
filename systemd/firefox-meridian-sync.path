@@ -6,6 +6,7 @@ Description=Watch Meridian appearance settings for Firefox theme sync
 PathChanged=%E/meridian
 PathChanged=%E/meridian/appearance.toml
 PathChanged=%E/meridian/surfaces.toml
+PathChanged=%E/meridian/window-borders.toml
 PathChanged=%E/meridian/fonts.toml
 Unit=firefox-meridian-sync.service
 

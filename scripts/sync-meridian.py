@@ -95,6 +95,9 @@ SHADOWS_ENABLED_LINES = (
     "    --mrdn-shadow-card: 0 4px 16px rgb(0 0 0 / 0.2);",
     "    --mrdn-shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.3);",
     "    --mrdn-shadow-list: light-dark(0 2px 8px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.2));",
+    "    --mrdn-shadow-bar-layer: var(--mrdn-shadow-bar);",
+    "    --mrdn-shadow-card-layer: var(--mrdn-shadow-card);",
+    "    --mrdn-shadow-dialog-layer: var(--mrdn-shadow-dialog);",
 )
 
 SHADOWS_DISABLED_LINES = (
@@ -102,6 +105,19 @@ SHADOWS_DISABLED_LINES = (
     "    --mrdn-shadow-card: none;",
     "    --mrdn-shadow-dialog: none;",
     "    --mrdn-shadow-list: none;",
+    "    --mrdn-shadow-bar-layer: 0 0 0 0 transparent;",
+    "    --mrdn-shadow-card-layer: 0 0 0 0 transparent;",
+    "    --mrdn-shadow-dialog-layer: 0 0 0 0 transparent;",
+)
+
+BORDERS_ENABLED_LINES = (
+    "    --mrdn-floating-border: var(--mrdn-surface-rim-outer);",
+    "    --mrdn-floating-inner-rim: var(--mrdn-surface-rim-inner);",
+)
+
+BORDERS_DISABLED_LINES = (
+    "    --mrdn-floating-border: var(--mrdn-rim);",
+    "    --mrdn-floating-inner-rim: 0 0 0 0 transparent;",
 )
 
 COLORED_WINBTN_LINES = (
@@ -138,6 +154,7 @@ class MeridianTokens:
     colored_window_buttons: bool
     surface_tint_percent: str
     shadows: bool
+    window_borders: bool
     font_ui: str
     font_mono: str
 
@@ -269,6 +286,7 @@ def _read_choice(
 def read_meridian_tokens(config_dir: Path, pin_accent: bool) -> MeridianTokens:
     appearance = load_toml_group(config_dir, "appearance")
     surfaces = load_toml_group(config_dir, "surfaces")
+    window_borders_group = load_toml_group(config_dir, "window-borders")
     fonts = load_toml_group(config_dir, "fonts")
 
     corner_name = _read_choice(appearance, "corners", CORNER_SCALES, "large", "appearance.toml")
@@ -282,6 +300,7 @@ def read_meridian_tokens(config_dir: Path, pin_accent: bool) -> MeridianTokens:
     tint_strength = _read_float(surfaces, "tint-strength", 0.25, "surfaces.toml")
     surface_tint_percent = format_surface_tint(tint_enabled, tint_strength)
     shadows = _read_bool(surfaces, "shadows", False, "surfaces.toml")
+    window_borders = _read_bool(window_borders_group, "enabled", True, "window-borders.toml")
 
     raw_ui_font = fonts.get("interface", "Manrope, Roboto 11")
     ui_font_desc = raw_ui_font if isinstance(raw_ui_font, str) and raw_ui_font.strip() else "Manrope, Roboto 11"
@@ -296,6 +315,7 @@ def read_meridian_tokens(config_dir: Path, pin_accent: bool) -> MeridianTokens:
         colored_window_buttons=colored_window_buttons,
         surface_tint_percent=surface_tint_percent,
         shadows=shadows,
+        window_borders=window_borders,
         font_ui=format_css_font_stack(ui_font_desc, ("system-ui", "sans-serif")),
         font_mono=format_css_font_stack(mono_font_desc, ("monospace",)),
     )
@@ -315,6 +335,7 @@ def render_config_css(tokens: MeridianTokens) -> str:
     control_cap = "9999px" if tokens.simple_corners else "12px"
     sm_base, md_base, menu_height, tree_height = DENSITY_METRICS[tokens.density]
     shadow_lines = SHADOWS_ENABLED_LINES if tokens.shadows else SHADOWS_DISABLED_LINES
+    border_lines = BORDERS_ENABLED_LINES if tokens.window_borders else BORDERS_DISABLED_LINES
     declarations = [
         f"    --mrdn-surface-tint: {tokens.surface_tint_percent};",
         f"    --mrdn-corner-scale: {tokens.corner_scale};",
@@ -326,6 +347,7 @@ def render_config_css(tokens: MeridianTokens) -> str:
         f"    --mrdn-font-ui: {tokens.font_ui};",
         f"    --mrdn-font-mono: {tokens.font_mono};",
         *shadow_lines,
+        *border_lines,
     ]
     if tokens.colored_window_buttons:
         declarations.extend(COLORED_WINBTN_LINES)

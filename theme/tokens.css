@@ -104,6 +104,17 @@
     --mrdn-rim-strong: color-mix(in srgb, var(--mrdn-fg) 18%, transparent);
     --mrdn-scrim: light-dark(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.45));
 
+    /* Double-hairline floating rim: 1 px dark outer outline paired with a 1 px vertical-gradient
+     * translucent white inner specular rim (top alpha solved as 1 - (1 - extra) * (1 - base)). */
+    --mrdn-surface-rim-outer: light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.9));
+    --mrdn-surface-rim-inner-top-extra: light-dark(rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.14));
+    --mrdn-surface-rim-inner-base: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.28));
+    --mrdn-surface-rim-inner:
+      inset 0 1px 0 0 var(--mrdn-surface-rim-inner-top-extra),
+      inset 0 0 0 1px var(--mrdn-surface-rim-inner-base);
+    --mrdn-floating-border: var(--mrdn-surface-rim-outer);
+    --mrdn-floating-inner-rim: var(--mrdn-surface-rim-inner);
+
     --mrdn-control-rest: light-dark(
       color-mix(in srgb, var(--mrdn-fg) 6%, transparent),
       color-mix(in srgb, var(--mrdn-fg) 9%, transparent)
@@ -183,6 +194,13 @@
     --mrdn-shadow-card: none;
     --mrdn-shadow-dialog: none;
     --mrdn-shadow-list: none;
+    --mrdn-shadow-bar-layer: 0 0 0 0 transparent;
+    --mrdn-shadow-card-layer: 0 0 0 0 transparent;
+    --mrdn-shadow-dialog-layer: 0 0 0 0 transparent;
+
+    --mrdn-floating-shadow-bar: var(--mrdn-floating-inner-rim), var(--mrdn-shadow-bar-layer);
+    --mrdn-floating-shadow-card: var(--mrdn-floating-inner-rim), var(--mrdn-shadow-card-layer);
+    --mrdn-floating-shadow-dialog: var(--mrdn-floating-inner-rim), var(--mrdn-shadow-dialog-layer);
 
     --mrdn-ease-spring: linear(0, 0.273 10%, 0.594 20%, 0.805 32%, 0.922 46%, 0.974 62%, 0.993 78%, 1);
     --mrdn-spring-quick: 212ms var(--mrdn-ease-spring);

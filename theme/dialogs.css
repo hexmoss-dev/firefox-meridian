@@ -1,0 +1,26 @@
+/* Shared Meridian double-hairline rim for modal dialogs and subdialogs
+ * across browser chrome and in-content about: pages. */
+
+@-moz-document url-prefix("chrome://"), url-prefix("resource://"), regexp("about:(?!(?:blank|srcdoc)(?:$|[?#])).*") {
+  @media not ((forced-colors) or (prefers-contrast)) {
+    :root:is([theme-in-app], :not([lwtheme])) dialog {
+      background-clip: padding-box !important;
+    }
+
+    /* Overlay the inner specular rim above the embedded dialogFrame document. */
+    :root:is([theme-in-app], :not([lwtheme])) .dialogBox:not(.spotlightBox) {
+      position: relative !important;
+      box-shadow: var(--mrdn-shadow-dialog) !important;
+    }
+
+    :root:is([theme-in-app], :not([lwtheme])) .dialogBox:not(.spotlightBox)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--mrdn-dialog-inner-radius, var(--dialog-border-radius));
+      pointer-events: none;
+      box-shadow: var(--mrdn-floating-inner-rim);
+      z-index: 1;
+    }
+  }
+}

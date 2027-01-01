@@ -81,6 +81,11 @@
       border: 1px solid var(--mrdn-rim-strong) !important;
     }
 
+    /* preferences.css gives .dialogBox a 1 px border, so its padding-box rim inset is 1 px tighter. */
+    .dialogBox:not(.spotlightBox) {
+      --mrdn-dialog-inner-radius: max(0px, calc(var(--dialog-border-radius) - 1px));
+    }
+
     :root.nova-tokens {
       --newtab-background-color: var(--mrdn-ground) !important;
       --newtab-background-color-secondary: var(--mrdn-list) !important;

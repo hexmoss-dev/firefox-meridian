@@ -151,21 +151,21 @@
       --sidebar-border-color: var(--mrdn-rim) !important;
 
       --popup-background-color: var(--mrdn-floating) !important;
-      --popup-border-color: var(--mrdn-rim) !important;
-      --popup-box-shadow: var(--mrdn-shadow-card) !important;
+      --popup-border-color: var(--mrdn-floating-border) !important;
+      --popup-box-shadow: var(--mrdn-floating-shadow-card) !important;
       --panel-background-color: var(--mrdn-floating) !important;
       --panel-text-color: var(--mrdn-fg) !important;
-      --panel-border-color: var(--mrdn-rim) !important;
-      --panel-box-shadow: var(--mrdn-shadow-bar) !important;
+      --panel-border-color: var(--mrdn-floating-border) !important;
+      --panel-box-shadow: var(--mrdn-floating-shadow-bar) !important;
       --panel-separator-color: var(--mrdn-rim) !important;
       --panel-footer-background-color: var(--mrdn-control-rest) !important;
       --arrowpanel-background: var(--mrdn-floating) !important;
       --arrowpanel-color: var(--mrdn-fg) !important;
-      --arrowpanel-border-color: var(--mrdn-rim) !important;
+      --arrowpanel-border-color: var(--mrdn-floating-border) !important;
 
       --dialog-background-color: var(--mrdn-ground) !important;
-      --dialog-border-color: var(--mrdn-rim) !important;
-      --dialog-box-shadow: var(--mrdn-shadow-dialog) !important;
+      --dialog-border-color: var(--mrdn-floating-border) !important;
+      --dialog-box-shadow: var(--mrdn-floating-shadow-dialog) !important;
 
       /* Buttons and inputs: remove Nova's violet borders and purple hover washes. */
       --button-background-color: var(--mrdn-control-rest) !important;

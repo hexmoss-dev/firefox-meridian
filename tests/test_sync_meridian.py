@@ -66,6 +66,47 @@ class SyncMeridianTests(unittest.TestCase):
         tokens_css = TOKENS_CSS_PATH.read_text(encoding="utf-8")
         self.assertIn("--mrdn-surface-tint: 3.5%;", tokens_css)
 
+    def test_window_borders_default_enabled_and_respects_toml_toggle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config_dir = Path(tmp)
+            default_tokens = sync.read_meridian_tokens(config_dir, pin_accent=False)
+            default_css = sync.render_config_css(default_tokens)
+            self.assertTrue(default_tokens.window_borders)
+            self.assertIn("--mrdn-floating-border: var(--mrdn-surface-rim-outer);", default_css)
+            self.assertIn("--mrdn-floating-inner-rim: var(--mrdn-surface-rim-inner);", default_css)
+            tokens_css = TOKENS_CSS_PATH.read_text(encoding="utf-8")
+            self.assertIn("--mrdn-floating-border: var(--mrdn-surface-rim-outer);", tokens_css)
+            self.assertIn("--mrdn-floating-inner-rim: var(--mrdn-surface-rim-inner);", tokens_css)
+
+            (config_dir / "window-borders.toml").write_text("enabled = false\n", encoding="utf-8")
+            disabled_tokens = sync.read_meridian_tokens(config_dir, pin_accent=False)
+            disabled_css = sync.render_config_css(disabled_tokens)
+            self.assertFalse(disabled_tokens.window_borders)
+            self.assertIn("--mrdn-floating-border: var(--mrdn-rim);", disabled_css)
+            self.assertIn("--mrdn-floating-inner-rim: 0 0 0 0 transparent;", disabled_css)
+
+            (config_dir / "window-borders.toml").write_text('enabled = "yes"\n', encoding="utf-8")
+            invalid_tokens = sync.read_meridian_tokens(config_dir, pin_accent=False)
+            self.assertTrue(invalid_tokens.window_borders)
+
+            (config_dir / "window-borders.toml").write_text("enabled = [\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                sync.read_meridian_tokens(config_dir, pin_accent=False)
+
+    def test_shadows_sync_updates_composable_shadow_layers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config_dir = Path(tmp)
+            off_css = sync.render_config_css(sync.read_meridian_tokens(config_dir, pin_accent=False))
+            self.assertIn("--mrdn-shadow-bar-layer: 0 0 0 0 transparent;", off_css)
+            self.assertIn("--mrdn-shadow-card-layer: 0 0 0 0 transparent;", off_css)
+            self.assertIn("--mrdn-shadow-dialog-layer: 0 0 0 0 transparent;", off_css)
+
+            (config_dir / "surfaces.toml").write_text("shadows = true\n", encoding="utf-8")
+            on_css = sync.render_config_css(sync.read_meridian_tokens(config_dir, pin_accent=False))
+            self.assertIn("--mrdn-shadow-bar-layer: var(--mrdn-shadow-bar);", on_css)
+            self.assertIn("--mrdn-shadow-card-layer: var(--mrdn-shadow-card);", on_css)
+            self.assertIn("--mrdn-shadow-dialog-layer: var(--mrdn-shadow-dialog);", on_css)
+
     def test_non_finite_surface_tint_falls_back_safely(self) -> None:
         self.assertEqual(sync.format_surface_tint(True, float("nan")), "2%")
         self.assertEqual(sync.format_surface_tint(True, float("inf")), "2%")

@@ -25,7 +25,27 @@ class InstallScriptAndPrefsTests(unittest.TestCase):
     def test_systemd_path_unit_uses_xdg_config_specifier(self) -> None:
         unit = (REPO_ROOT / "systemd" / "firefox-meridian-sync.path").read_text(encoding="utf-8")
         self.assertIn("PathChanged=%E/meridian\n", unit)
+        self.assertIn("PathChanged=%E/meridian/window-borders.toml\n", unit)
         self.assertNotIn("%h/.config/meridian", unit)
+
+    def test_prefs_css_window_borders_overrides(self) -> None:
+        prefs = (REPO_ROOT / "theme" / "prefs.css").read_text(encoding="utf-8")
+        enabled = re.search(
+            r'@media\s+-moz-pref\("meridian\.window-borders\.enabled"\)\s*\{([^}]*\{[^}]*\})',
+            prefs,
+            re.DOTALL,
+        )
+        disabled = re.search(
+            r'@media\s+-moz-pref\("meridian\.window-borders\.disabled"\)\s*\{([^}]*\{[^}]*\})',
+            prefs,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(enabled, "missing meridian.window-borders.enabled media block")
+        self.assertIsNotNone(disabled, "missing meridian.window-borders.disabled media block")
+        self.assertIn("--mrdn-floating-border: var(--mrdn-surface-rim-outer);", enabled.group(1))
+        self.assertIn("--mrdn-floating-inner-rim: var(--mrdn-surface-rim-inner);", enabled.group(1))
+        self.assertIn("--mrdn-floating-border: var(--mrdn-rim);", disabled.group(1))
+        self.assertIn("--mrdn-floating-inner-rim: 0 0 0 0 transparent;", disabled.group(1))
 
     def test_unclosed_userjs_begin_marker_fails_without_wiping_prefs(self) -> None:
         install_sh = REPO_ROOT / "scripts" / "install.sh"

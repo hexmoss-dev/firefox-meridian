@@ -37,8 +37,8 @@
     menupopup {
       --panel-background-color: var(--mrdn-floating) !important;
       --panel-text-color: var(--mrdn-fg) !important;
-      --panel-border-color: var(--mrdn-rim) !important;
-      --panel-box-shadow: var(--mrdn-shadow-bar) !important;
+      --panel-border-color: var(--mrdn-floating-border) !important;
+      --panel-box-shadow: var(--mrdn-floating-shadow-bar) !important;
       --panel-separator-color: var(--mrdn-rim) !important;
     }
 
@@ -67,8 +67,14 @@
     menupopup::part(content) {
       background-color: var(--mrdn-floating) !important;
       color: var(--mrdn-fg) !important;
-      border: 1px solid var(--mrdn-rim) !important;
-      box-shadow: var(--mrdn-shadow-bar) !important;
+      border: 1px solid var(--mrdn-floating-border) !important;
+      box-shadow: var(--mrdn-floating-shadow-bar) !important;
+    }
+
+    @media (-moz-gtk-csd-transparency-available) {
+      menupopup::part(content) {
+        background-clip: padding-box !important;
+      }
     }
   }
 }
